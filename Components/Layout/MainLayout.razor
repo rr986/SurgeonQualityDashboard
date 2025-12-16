@@ -1,0 +1,60 @@
+﻿@* Required *@
+@namespace SurgeonQualityDashboard.Components.Layout
+@inherits LayoutComponentBase
+@using MudBlazor
+
+<MudThemeProvider @bind-IsDarkMode="@_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+  <!-- Top Bar -->
+  <MudAppBar Dense="true" Style="background-color: #00344d;">
+    <MudLink Href="/" Underline="Underline.None" Class="d-flex">
+        <MudImage Src="images/logo.png" Alt="Logo" Height="35" ObjectFit="ObjectFit.Contain" Style="cursor: pointer;" />
+    </MudLink>
+    <MudSpacer />
+    <MudMenu @bind-Open="isMenuOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+        <ActivatorContent>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Style="cursor: pointer;">
+                <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit" Size="Size.Medium" />
+                <MudIcon Icon="@(isMenuOpen? Icons.Material.Filled.ArrowDropUp : Icons.Material.Filled.ArrowDropDown)"
+                         Color="Color.Inherit"
+                         Size="Size.Small" />
+            </MudStack>
+        </ActivatorContent>
+         <ChildContent>
+            <div style="text-align: center; padding: 8px 16px;">
+                <MudText Typo="Typo.body2">User: Derick</MudText>
+            </div>
+            <MudMenuItem Icon="@(_isDarkMode? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" OnClick="ToggleDarkMode">
+                Toggle @(_isDarkMode ? "Light" : "Dark") Mode
+            </MudMenuItem>
+            <MudMenuItem Icon="@Icons.Material.Filled.Person" Href="/profile">
+                My Profile
+            </MudMenuItem>
+        </ChildContent>
+    </MudMenu>
+</MudAppBar>
+
+  <!-- Page Body -->
+  <MudMainContent Class="pt-16 pa-4">
+    @Body
+  </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool isMenuOpen = false;
+    private bool _isDarkMode = false;
+
+    /*protected override async Task OnInitializedAsync()
+    {
+        await AuthService.InitializeAsync();
+    }
+    */
+    private void ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+}

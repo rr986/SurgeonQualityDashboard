@@ -1,0 +1,78 @@
+﻿@page "/weather"
+@using SurgeonQualityDashboard.Core.Model
+@using Services
+
+@inject IUserContext UserAuthService
+@inject ISurgeonService SurgeonService
+@inject IProcedure ProcedureService
+
+<PageTitle>Weather</PageTitle>
+
+@if (UserAuthService.IsAuthenticated())
+{
+    <p>Authenticated: Yes</p>
+    <p>Username: @UserAuthService.GetUsernameWithoutDomain()</p>
+}
+else
+{
+    <p>Authenticated: No</p>
+}
+
+<p>This component demonstrates showing data.</p>
+
+@if (procedures == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Surgeon </th>
+                <th >Specialty</th>
+                <th>Indications</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var procedure in procedures)
+            {
+                <tr>
+                    <td>@procedure.ProcedureDate.ToShortDateString()</td>
+                    <td>@procedure.Surgeon</td>
+                    <td>@procedure.Specialty</td>
+                    <td>@procedure.Indications</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ProcedureDto> procedures = new List<ProcedureDto>();
+    private Surgeon surgeon;
+    protected override async Task OnInitializedAsync()
+    {
+        var networkId = UserAuthService.GetUsernameWithoutDomain();
+
+        surgeon = await SurgeonService.GetSurgeonByNetworkIdAsync(networkId);
+        Console.WriteLine("ProcedureDto is initializing...");
+        
+        if (ProcedureService == null)
+        {
+            Console.WriteLine("Error: ProcedureService is NULL!");
+            procedures = new List<ProcedureDto>(); // fallback to empty list
+        }
+        else if (surgeon != null && !string.IsNullOrWhiteSpace(surgeon.Npi) )
+        {
+            procedures = await Task.Run(() => 
+                ProcedureService.GetProceduresBySurgeonAsync(SurgeonNpi: surgeon.Npi, startDate: DateTime.Today.AddDays(-60), endDate: DateTime.Today));
+                Console.WriteLine($"Retrieved {procedures.Count} procedures.");
+        } else {
+            Console.WriteLine("Surgeon Not Found.");
+            procedures = new List<ProcedureDto>(); // set to empty list
+        }
+            
+    }
+}

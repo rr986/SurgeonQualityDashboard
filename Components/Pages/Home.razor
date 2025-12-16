@@ -1,0 +1,283 @@
+﻿@page "/"
+@using MudBlazor
+@using System.ComponentModel.DataAnnotations
+@using SurgeonQualityDashboard.Core.Model
+@using SurgeonQualityDashboard.Services
+@inject IUserContext UserAuthService
+@inject ISurgeonService SurgeonService
+@inject IProcedure ProcedureService
+@inject IProcedureLog LogService
+@inject ISnackbar Snackbar
+
+<MudStack Spacing="2">
+
+    <!-- Title + subtitle -->
+    <MudText Typo="Typo.subtitle2" Class="mb-2">An overview of surgeon quality metrics.</MudText>
+
+    <!-- Tabs -->
+    <MudTabs Rounded="true" Elevation="0" @bind-ActivePanelIndex="_activeTab">
+        <MudTabPanel Text="Dashboard">
+            <MudStack Spacing="2">
+
+                <!-- Filters -->
+                <MudStack Row="true" Spacing="1">
+                    <MudDateRangePicker Label="Date Range" @bind-DateRange="_range" Dense="true"  />
+                    <MudSelect T="Guid" Label="Surgeon" Dense="true" @bind-Value="_selectedSurgeon">
+                        @foreach (var s in _surgeons)
+                        {
+                            <MudSelectItem Value="@s.Id">@s.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="Guid" Label="Specialty" Dense="true" @bind-Value="_selectedSpecialty">
+                        @foreach (var s in _specialties)
+                        {
+                            <MudSelectItem Value="@s.Id">@s.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Refresh">Refresh</MudButton>
+                </MudStack>
+
+                <!-- KPI Cards -->
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudPaper Class="pa-4">
+                            <MudStack>
+                                <MudStack Row="true">
+                                    <MudText Typo="Typo.subtitle2"><MudIcon Icon="@Icons.Material.Filled.Inventory2" Class="mr-1" />Total Cases</MudText>
+                                </MudStack>
+                                <MudText Typo="Typo.h4">@_summary.TotalCases.ToString("N0")</MudText>
+                            </MudStack>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudPaper Class="pa-4">
+                            <MudStack>
+                                <MudText Typo="Typo.subtitle2"><MudIcon Icon="@Icons.Material.Filled.LocalHospital" Class="mr-1" />Total Complications</MudText>
+                                <MudText Typo="Typo.h4">@_summary.TotalComplications</MudText>
+                            </MudStack>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudPaper Class="pa-4">
+                            <MudStack>
+                                <MudText Typo="Typo.subtitle2"><MudIcon Icon="@Icons.Material.Filled.Star" Class="mr-1" />Overall Points</MudText>
+                                <MudText Typo="Typo.h4">@_summary.OverallPoints</MudText>
+                            </MudStack>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" md="3">
+                        <MudPaper Class="pa-4">
+                            <MudStack>
+                                <MudText Typo="Typo.subtitle2"><MudIcon Icon="@Icons.Material.Filled.AssignmentTurnedIn" Class="mr-1" /># Cases with Points ≥ 1</MudText>
+                                <MudText Typo="Typo.h4">@_summary.CasesWithPoints</MudText>
+                            </MudStack>
+                        </MudPaper>
+                    </MudItem>
+                </MudGrid>
+
+                <!-- Classification table -->
+                <MudText Typo="Typo.h6" Class="mt-4 mb-2">Classification of Complication</MudText>
+                <MudTable Items="_summary.ClassificationCounts" Dense="true" Hover="true" Bordered="true" Elevation="0">
+                    <HeaderContent>
+                        <MudTh>Classification</MudTh>
+                        <MudTh style="width:120px">Count</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Classification">@context.Name</MudTd>
+                        <MudTd DataLabel="Count">@context.Count</MudTd>
+                    </RowTemplate>
+                </MudTable>
+
+            </MudStack>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Raw Data">
+            <MudText Typo="Typo.h6" Class="mt-4 mb-2">Procedure Cases</MudText>
+            <!-- Date Filter for Raw Data -->
+            <MudStack Row="true" Spacing="1" Class="mb-2">
+                <MudDateRangePicker Label="Filter by Date" @bind-DateRange="_rawDataRange" Dense="true" Variant="Variant.Filled" Class="dark-blue-picker" />
+            </MudStack>
+            <MudTable Items="filteredProcedures"
+                      Dense="true"
+                      Hover="true"
+                      Bordered="true"
+                      Elevation="0"
+                      @bind-SelectedItem="_selectedProcedure"
+                      >
+                <HeaderContent>
+                    <MudTh>Date</MudTh>
+                    <MudTh>Surgeon</MudTh>
+                    <MudTh>Specialty</MudTh>
+                    <MudTh>Indications</MudTh>
+                    <MudTh>Procedure Performed</MudTh>
+                    <MudTh>Complications</MudTh>
+                    <MudTh>Complication Description</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+
+
+                <MudTd DataLabel="Date">@context.ProcedureDate.ToShortDateString()</MudTd>
+                <MudTd DataLabel="Surgeon">@context.Surgeon</MudTd>
+                <MudTd DataLabel="Specialty">@context.Specialty</MudTd>
+
+                <MudTd DataLabel="Indications">
+                        <MudTextField @bind-Value="context.Indications" Variant="Variant.Outlined" OnBlur="Autosave" />
+                        @if(@context.OriginalValues.Indications != context.Indications) {
+                            <MudText Typo="Typo.caption" Color="Color.Dark">
+                                Original: @context.OriginalValues.Indications
+                            </MudText>
+                        }
+                        
+                </MudTd>
+
+                <MudTd DataLabel="Procedure Performed">
+                        <MudTextField @bind-Value="context.ProcedurePerformed" Variant="Variant.Outlined" OnBlur="Autosave" />
+                        @if(@context.OriginalValues.ProcedurePerformed != context.ProcedurePerformed) {
+                            <MudText Typo="Typo.caption" Color="Color.Dark">
+                                Original: @context.OriginalValues.ProcedurePerformed
+                            </MudText>
+                        }
+                </MudTd>
+
+                <MudTd DataLabel="Complications">
+                    @(!string.IsNullOrWhiteSpace(context.Complication_Description) ? "Yes" : "No")
+                </MudTd>
+
+                <MudTd DataLabel="Complication Description">
+                        <MudTextField @bind-Value="context.Complication_Description" Variant="Variant.Outlined" OnBlur="Autosave" />
+                </MudTd>
+            </RowTemplate>
+
+            </MudTable>
+        </MudTabPanel>
+    </MudTabs>
+</MudStack>
+
+@code {
+    private int _activeTab = 0;
+
+    // Filters
+    private DateRange _range = new(DateTime.Today.AddDays(-7), DateTime.Today);
+    private Guid _selectedSurgeon;
+    private Guid _selectedSpecialty;
+
+    // Raw Data Filter
+    private DateRange _rawDataRange = new(DateTime.Today.AddDays(-30), DateTime.Today);
+
+    // Filtered list for Raw Data
+    private List<ProcedureDto> filteredProcedures => procedures
+        .Where(p => p.ProcedureDate >= _rawDataRange.Start && p.ProcedureDate <= _rawDataRange.End)
+        .ToList();
+
+    private void ApplyRawDataFilter()
+    {
+        StateHasChanged(); // Refresh UI after filter change
+    }
+    // Procedure data
+    private Surgeon surgeon;
+    private List<ProcedureDto> procedures = new();
+    private ProcedureDto _selectedProcedure;
+
+    // Options (replace with data from Data layer)
+    private List<ListItem> _surgeons = new()
+    {
+        new(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), "Dr. Taylor, MD"),
+        new(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "Dr. Chen, MD")
+    };
+
+    private List<ListItem> _specialties = new()
+    {
+        new(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), "General Surgery"),
+        new(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"), "Cardiology")
+    };
+
+    // Summary data (mock)
+    private CaseSummaryVm _summary = new()
+    {
+        TotalCases = 1234,
+        TotalComplications = 56,
+        OverallPoints = 789,
+        CasesWithPoints = 32,
+        ClassificationCounts = new()
+        {
+            new("Surgical Site Infection", 12),
+            new("Hemorrhage", 8),
+            new("Anesthesia-related", 5),
+            new("Deep Vein Thrombosis", 3),
+            new("Other", 28)
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var networkId = UserAuthService.GetUsernameWithoutDomain();
+
+        surgeon = await SurgeonService.GetSurgeonByNetworkIdAsync(networkId);
+        Console.WriteLine("ProcedureDto is initializing...");
+
+        if (ProcedureService == null)
+        {
+            Console.WriteLine("Error: ProcedureService is NULL!");
+            procedures = new List<ProcedureDto>(); // fallback to empty list
+        }
+        else if (surgeon != null && !string.IsNullOrWhiteSpace(surgeon.Npi) )
+        {
+            procedures = await Task.Run(() =>
+                ProcedureService.GetProceduresBySurgeonAsync(SurgeonNpi: surgeon.Npi, startDate: DateTime.Today.AddDays(-365), endDate: DateTime.Today));
+            Console.WriteLine($"Retrieved {procedures.Count} procedures.");
+        }
+        else
+        {
+            Console.WriteLine("Surgeon Not Found.");
+            procedures = new List<ProcedureDto>(); // set to empty list
+        }
+
+
+    }
+
+    private async Task SaveProcedure(ProcedureDto updatedProcedure)
+    {
+        try{
+            await LogService.UpsertProcedureLogAsync(updatedProcedure.ProcedureId, updatedProcedure.Indications, updatedProcedure.ProcedurePerformed);
+            await ProcedureService.UpdateProcedureAsync(updatedProcedure);
+            Snackbar.Configuration.PositionClass = Defaults.Classes.Position.TopCenter;
+            Snackbar.Add("Procedure updated successfully.", MudBlazor.Severity.Success);
+        }
+        catch{
+            Snackbar.Configuration.PositionClass = Defaults.Classes.Position.TopCenter;
+            Snackbar.Add("Failed to update procedure.", MudBlazor.Severity.Error);
+        }
+    }
+
+    private async Task Autosave(FocusEventArgs args)
+    {
+        ProcedureDto payload = new ProcedureDto
+        {
+            ProcedureId = _selectedProcedure.ProcedureId,
+            ProcedureDate = _selectedProcedure.ProcedureDate,
+            Surgeon = _selectedProcedure.Surgeon,
+            Specialty = _selectedProcedure.Specialty,
+            Indications = _selectedProcedure.Indications,
+            ProcedurePerformed = _selectedProcedure.ProcedurePerformed,
+            Complication_Description = _selectedProcedure.Complication_Description
+        };
+        await SaveProcedure(payload);
+        //Snackbar.Add("Changes autosaved.");
+
+    }
+
+
+    // Helpers / VMs
+    private record ListItem(Guid Id, string Name);
+
+    private class CaseSummaryVm
+    {
+        public int TotalCases { get; set; }
+        public int TotalComplications { get; set; }
+        public int OverallPoints { get; set; }
+        public int CasesWithPoints { get; set; }
+        public List<ClassificationCountVm> ClassificationCounts { get; set; } = new();
+    }
+
+    private record ClassificationCountVm(string Name, int Count);
+}
