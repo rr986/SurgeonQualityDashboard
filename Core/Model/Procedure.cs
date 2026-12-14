@@ -17,11 +17,11 @@ public class Procedure :  BaseEntity
 
     
     // Navigation property
-    public required ICollection<ProcedureLog> ProcedureLogs { get; set; }
+    public ICollection<ProcedureLog> ProcedureLogs { get; set; } = new List<ProcedureLog>();
 
     public Surgeon Surgeon { get; set; } = default!;
 
-    public required Complication Complication { get; set; }
+    public Complication? Complication { get; set; }
 
 
 }

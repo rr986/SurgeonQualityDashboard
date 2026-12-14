@@ -14,10 +14,12 @@ namespace SurgeonQualityDashboard.Repositories
         {
             _context = context;
         }
-        public async Task<ProcedureLog> GetByProcedureIdAsync(int procedureId)
+        public async Task<ProcedureLog?> GetByProcedureIdAsync(int procedureId)
         {
             return await _context.ProcedureLogs
-                .FirstOrDefaultAsync(pl => pl.ProcedureId == procedureId);
+                .Where(pl => pl.ProcedureId == procedureId && !pl.Deleted)
+                .OrderByDescending(pl => pl.DateUpdated ?? pl.DateEntered).ThenByDescending(pl => pl.Id)
+                .FirstOrDefaultAsync();
         }
 
         public async Task CreateAsync(ProcedureLog procedureLog)

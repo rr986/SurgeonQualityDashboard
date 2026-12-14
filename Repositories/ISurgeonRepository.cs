@@ -3,6 +3,6 @@ namespace SurgeonQualityDashboard.Repositories
 {
     public interface ISurgeonRepository
     {
-        Task<Surgeon> GetByNetworkIdAsync(string networkId);
+        Task<Surgeon?> GetByNetworkIdAsync(string networkId);
     }
 }

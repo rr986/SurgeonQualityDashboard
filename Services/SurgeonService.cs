@@ -12,7 +12,7 @@ namespace SurgeonQualityDashboard.Services
             _surgeonRepository = surgeonRepository;
         }
 
-        public async Task<Surgeon> GetSurgeonByNetworkIdAsync(string networkId)
+        public async Task<Surgeon?> GetSurgeonByNetworkIdAsync(string networkId)
         {
             return await _surgeonRepository.GetByNetworkIdAsync(networkId);
         }

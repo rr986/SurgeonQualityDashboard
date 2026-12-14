@@ -44,7 +44,7 @@ if (builder.Environment.IsDevelopment())
     {
         var fakeClaims = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
-            new Claim(ClaimTypes.Name, "T09249"),
+            new Claim(ClaimTypes.Name, builder.Configuration["SQD_DEV_USERNAME"] ?? "demo-surgeon"),
             new Claim(ClaimTypes.Role, "Admin")
         }, "FakeAuth"));
 

@@ -1,5 +1,5 @@
 @page "/user"
-@using Services
+@using SurgeonQualityDashboard.Services
 @inject IUserContext UserAuthService
 
 <PageTitle>User</PageTitle>
@@ -15,15 +15,4 @@
 else
 {
     <p>Loading user authentication state...</p>
-}
-
-@code {
-    // You might need an OnInitializedAsync method to trigger the load 
-    // when using dynamic service registration like in Step 3
-    protected override async Task OnInitializedAsync()
-    {
-        // This implicitly waits for the AuthenticationStateProvider factory in Program.cs to run
-        var username = UserAuthService.GetUsernameWithoutDomain();
-        // You can force UI update if needed using StateHasChanged()
-    }
 }

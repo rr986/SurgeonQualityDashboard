@@ -1,6 +1,6 @@
 ﻿@page "/weather"
 @using SurgeonQualityDashboard.Core.Model
-@using Services
+@using SurgeonQualityDashboard.Services
 
 @inject IUserContext UserAuthService
 @inject ISurgeonService SurgeonService
@@ -51,7 +51,7 @@ else
 
 @code {
     private List<ProcedureDto> procedures = new List<ProcedureDto>();
-    private Surgeon surgeon;
+    private Surgeon? surgeon;
     protected override async Task OnInitializedAsync()
     {
         var networkId = UserAuthService.GetUsernameWithoutDomain();
@@ -66,8 +66,7 @@ else
         }
         else if (surgeon != null && !string.IsNullOrWhiteSpace(surgeon.Npi) )
         {
-            procedures = await Task.Run(() => 
-                ProcedureService.GetProceduresBySurgeonAsync(SurgeonNpi: surgeon.Npi, startDate: DateTime.Today.AddDays(-60), endDate: DateTime.Today));
+            procedures = await ProcedureService.GetProceduresBySurgeonAsync(SurgeonNpi: surgeon.Npi, startDate: DateTime.Today.AddDays(-60), endDate: DateTime.Today);
                 Console.WriteLine($"Retrieved {procedures.Count} procedures.");
         } else {
             Console.WriteLine("Surgeon Not Found.");
